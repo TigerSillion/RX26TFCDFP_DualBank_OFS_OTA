@@ -8,7 +8,7 @@
 
 > **实验性质，不是完整 OTA。** 代码没有接收固件、擦写另一 Bank、校验镜像、执行 Bank 切换或实施回滚。它在 main() 里直接写入固定的选项数据和 IDCODE，且启用了 ID 保护相关 BSP 设置。直接运行或下载原始镜像可能改变调试访问权限与复位行为。先离线阅读，切勿在客户量产板或唯一开发板上盲目运行。本文不提供生产密钥，不把历史生成的文件当成本次实测结果。
 
-![烧录器与用户程序两条配置路径](docs/images/two-paths.svg)
+![烧录器与用户程序两条配置路径](docs/images/two-paths-zh.svg)
 
 ## 1. 从哪一颗芯片开始
 
@@ -41,7 +41,7 @@
 
 [BSP 配置](src/smc_gen/r_config/r_bsp_config.h#L446-L462) 里 BSP_CFG_CODE_FLASH_BANK_MODE=0 是 Dual，1 才是 Linear；BSP_CFG_CODE_FLASH_START_BANK=0 选 Bank 0。生成的 [vecttbl.c](src/smc_gen/r_bsp/mcu/rx26t/vecttbl.c#L72-L125) 将双 Bank 模式合入 MDE 值，并选择 BANKSEL。下面是配置/源码推导的地址映射，而不是本仓库已经执行的切换结果。
 
-![双 Bank 地址映射](docs/images/bank-map.svg)
+![双 Bank 地址映射](docs/images/bank-map-zh.svg)
 
 | CPU 地址范围 | 大小 | 初始化映射 |
 |---|---:|---|
@@ -111,7 +111,7 @@
 
 两个自定义函数在 [r_flash_type5.c L542–656](src/smc_gen/r_flash_rx/src/flash_type_5/r_flash_type5.c#L542-L656)，声明在 [r_flash_type5_if.h](src/smc_gen/r_flash_rx/src/flash_type_5/r_flash_type5_if.h#L64-L65)。代码使用 DF P/E 模式执行 Configuration Set，FSADDR 是 Flash 命令的地址参数，不能直接当普通 Data Flash 写入地址。
 
-![Flash Configuration Set 命令和 RAM 重定位](docs/images/configuration-sequence.svg)
+![Flash Configuration Set 命令和 RAM 重定位](docs/images/configuration-sequence-zh.svg)
 
 **读命令序列，而不是把它当万能写寄存器：** 代码向命令区发送 0x40, 0x08，接下来是 8 个 16-bit word，最后 0xD0，等待 FSTATR.FRDY。两次命令的 FSADDR 分别为 0x60（TMINF/MDE/OFS0/OFS1 组合）和 0x50（IDCODE 对应 16 B 区域）；后一函数的注释沿用上一函数的寄存器名称和地址，不应照抄当成真实目的地址。前一次发送的 8 个半字中 MDE 为 0xFF8F / 0xFFFF，OFS0 为 0xBF21 / 0xFFFF，OFS1 为 0xFFFB / 0xFFFF，其余 TMINF 半字写 FFFF。**这是对已有代码的静态解释，不是建议直接复制固定数据进行烧录。** 每个操作会覆盖一个配置单元，因此生产实现要核对同单元其他字段、保留位、写入约束与保护政策。
 
